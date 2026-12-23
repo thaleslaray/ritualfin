@@ -10,6 +10,12 @@ interface CategoryBudget {
   planned_amount: number;
 }
 
+// Texto livre no CSV: entre aspas, e sem deixar a planilha ler como fórmula.
+function csvText(value: string) {
+  const safe = /^[\s]*[=+\-@]|^[\t\r]/.test(value) ? `'${value}` : value;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
+
 export function exportTransactionsToCsv(
   transactions: Transaction[],
   categoryBudgets: CategoryBudget[],
@@ -49,7 +55,7 @@ export function exportTransactionsToCsv(
     totalPlanned += planned;
     totalActual += actual;
     
-    lines.push(`${cat},${planned.toFixed(2)},${actual.toFixed(2)},${diff.toFixed(2)}`);
+    lines.push(`${csvText(cat)},${planned.toFixed(2)},${actual.toFixed(2)},${diff.toFixed(2)}`);
   });
 
   lines.push(`TOTAL,${totalPlanned.toFixed(2)},${totalActual.toFixed(2)},${(totalPlanned - totalActual).toFixed(2)}`);
@@ -61,11 +67,10 @@ export function exportTransactionsToCsv(
 
   transactions.forEach(t => {
     const date = new Date(t.transaction_date).toLocaleDateString('pt-BR');
-    const merchant = t.merchant.replace(/,/g, ' '); // Remove commas for CSV
     const category = t.category || 'Sem categoria';
     const amount = Number(t.amount).toFixed(2);
     
-    lines.push(`${date},"${merchant}",${category},${amount}`);
+    lines.push(`${date},${csvText(t.merchant)},${csvText(category)},${amount}`);
   });
 
   // Create and download file
